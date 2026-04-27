@@ -1,0 +1,85 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "binary"             
+}
+
+datasource db {
+  provider = "postgresql" 
+  url      = env("DATABASE_URL")
+}
+
+
+
+// ================= Enums =================
+
+enum OrderStatus {
+  PENDING     
+  PROCESSING  
+  SHIPPED     
+  DELIVERED   
+  CANCELLED  
+}
+
+enum Platform {
+  INSTAGRAM
+  TELEGRAM
+  OTHER
+}
+
+
+
+// ================= Models =================
+
+model User {
+  id        String   @id @default(uuid())
+  name      String?
+  email     String?  @unique
+  phone     String?  @unique
+  password  String?  // چون لاگین با OTP هم داریم، پسورد می‌تواند خالی باشد
+  
+  stores    Store[]  // ارتباط یک به چند: هر کاربر می‌تواند چند فروشگاه داشته باشد
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Store {
+  id        String   @id @default(uuid())
+  name      String
+  platform  Platform @default(INSTAGRAM)
+  handle    String?  // آیدی پیج یا کانال (مثلا @my_store)
+  
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  orders    Order[]  // ارتباط یک به چند: هر فروشگاه چند سفارش دارد
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Order {
+  id            String      @id @default(uuid()) // UUID برای لینک امن پیگیری
+  customerName  String
+  customerPhone String?
+  description   String?
+  totalPrice    Int?        // قیمت کل (به تومان/ریال)
+  status        OrderStatus @default(PENDING)
+  postalCode    String?     // کد رهگیری پستی (وقتی ارسال شد پر می‌شود)
+  
+  storeId       String
+  store         Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model OtpCode {
+  id        String   @id @default(uuid())
+  phone     String
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([phone]) // برای جستجوی سریع‌تر بر اساس شماره تلفن
+}
