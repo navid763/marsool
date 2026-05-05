@@ -5,7 +5,6 @@ export default async function Index() {
     return (
         <div className="flex flex-col items-center gap-6">
             <h1 className="text-3xl font-bold">NextAuth.js Example</h1>
-            <Link href="/login" className="text-xl text-white bg-fuchsia-900 p-1 rounded-sm">LogIn</Link>
             <div>
                 This is an example site to demonstrate how to use{" "}
                 <Link href="https://nextjs.authjs.dev">NextAuth.js</Link>{" "}

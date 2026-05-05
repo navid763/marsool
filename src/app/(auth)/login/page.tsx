@@ -32,10 +32,15 @@ export default function LoginPage() {
             });
 
             if (res?.ok) {
-                router.push("/");
+                router.push("/dashboard");
             }
         }
     }
+
+    const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const digitsOnly = e.target.value.replace(/\D/g, '');
+        setPhone(digitsOnly);
+    };
 
     return (
         <div className="p-10 flex flex-col items-center gap-4 max-w-sm border border-gray-200 rounded-2xl mx-auto ">
@@ -44,7 +49,7 @@ export default function LoginPage() {
                 className="border p-2 text-center"
                 placeholder="...09123"
                 type="number"
-                onChange={e => setPhone(e.target.value)}
+                onChange={handlePhoneChange}
             />
             <button className="bg-blue-500 w-[95%] rounded-sm text-white p-2"
                 onClick={handleSendOtp}
