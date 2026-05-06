@@ -2,13 +2,13 @@
 
 import { signIn } from "next-auth/react";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+// import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
     const [phone, setPhone] = useState("");
     const [otp, setOtp] = useState("")
 
-    const router = useRouter();
+    // const router = useRouter();
 
 
     const handleSendOtp = async () => {
@@ -25,15 +25,15 @@ export default function LoginPage() {
 
     const handleLogin = async () => {
         if (otp && phone) {
-            const res = await signIn("phone-otp", {
+            await signIn("phone-otp", {
                 phone,
                 code: otp,
-                redirect: false
+                callbackUrl: "/dashboard"
             });
 
-            if (res?.ok) {
-                router.push("/dashboard");
-            }
+            // if (res?.ok) {
+            //     router.push("/dashboard");
+            // }
         }
     }
 

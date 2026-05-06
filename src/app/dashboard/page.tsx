@@ -1,79 +1,93 @@
 "use client"
-// import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { Store } from "@prisma/client";
+import { ApiResponse } from "@/src/types/api";
+import CreateStore from "@/src/components/dashboard/create-store";
 
 const DashboardAuth = () => {
-    // const [isAuth, setIsAuth] = useState<boolean>(false);
-    // const [username, setUsername] = useState<string>("");
+    const { status, data: session } = useSession();
+    const router = useRouter();
 
-    // useEffect(() => {
-    //     const auth = localStorage.getItem("isAuth");
-    //     const savedUser = localStorage.getItem("username");
+    const [hasStore, setHasStore] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [errorCode, setErrorCode] = useState<string | null>(null);
 
-    //     if (auth === "true" && savedUser) {
-    //         setIsAuth(true);
-    //         setUsername(savedUser);
-    //     }
-    // }, []);
+    useEffect(() => {
+        if (status === "unauthenticated") {
+            router.replace("/login");
+        }
+    }, [status])
 
-    // const handleLogin = () => {
-    //     if (!username) return alert("نام کاربری را وارد کنید");
+    useEffect(() => {
+        if (status !== "authenticated") return;
 
-    //     // شبیه‌سازی لاگین
-    //     localStorage.setItem("isAuth", "true");
-    //     localStorage.setItem("username", username);
-    //     setIsAuth(true);
-    // };
+        const fetchStore = async () => {
+            try {
+                const res = await fetch("/api/stores/has-store");
+                const result: ApiResponse<Store> = await res.json();
+                if (result.error) {
+                    setHasStore(false);
+                    setErrorCode(result.code || null);
+                    return
+                }
 
-    // const handleLogout = () => {
-    //     localStorage.clear();
-    //     setIsAuth(false);
-    //     setUsername("");
-    // };
+                if (!result.error) setHasStore(true);
+
+            } catch (err) {
+                console.error("Dashboard fetch store error:", err);
+                setErrorCode("UNKNOWN_ERROR");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchStore();
+    }, [status, router]);
+
+    if (status === "loading" || loading) {
+        return (
+            <div className="flex min-h-screen text-4xl items-center justify-center">
+                در حال بارگذاری داشبورد...
+            </div>
+        );
+    }
+
+    if (!hasStore && errorCode === "STORE_NOT_FOUND") {
+        return (
+            <div className="flex flex-col min-h-screen w-[90%] items-center">
+                <CreateStore onSuccess={() => {
+                    setHasStore(true);
+                    setErrorCode(null);
+                }} />
+            </div>
+
+        )
+    }
+
+    if (errorCode) {
+        return (
+            <div className="flex min-h-screen items-center text-4xl justify-center">
+                <div className="text-center space-y-2">
+                    <p className="text-red-600 font-medium">
+                        خطا در دریافت اطلاعات داشبورد
+                    </p>
+                    <p className="text-sm text-gray-500">
+                        کد خطا: {errorCode}
+                    </p>
+                </div>
+            </div>
+        );
+    }
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-100">
-            {/* {!isAuth ? (
-                <div className="w-full max-w-sm bg-white rounded-xl shadow p-6">
-                    <h1 className="text-xl font-bold text-center mb-6">
-                        ورود به داشبورد
-                    </h1>
-
-                    <input
-                        type="text"
-                        placeholder="نام کاربری"
-                        className="w-full border rounded-lg px-3 py-2 mb-4 focus:outline-none focus:ring focus:ring-blue-300"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                    />
-
-                    <button
-                        // onClick={handleLogin}
-                        className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition"
-                    >
-                        ورود
-                    </button>
-                </div>
-            ) : (
-                <div className="w-full max-w-md bg-white rounded-xl shadow p-6 text-center">
-                    <h1 className="text-2xl font-bold mb-2">داشبورد</h1>
-                    <p className="text-gray-600 mb-6">
-                        خوش آمدی <span className="font-semibold">{username}</span>
-                    </p>
-
-                    <div className="grid grid-cols-2 gap-4 mb-6">
-                        <div className="p-4 bg-gray-100 rounded-lg">Widget 1</div>
-                        <div className="p-4 bg-gray-100 rounded-lg">Widget 2</div>
-                    </div>
-
-                    <button
-                        // onClick={handleLogout}
-                        className="bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-600 transition"
-                    >
-                        خروج
-                    </button>
-                </div>
-            )} */}
+        <div className="min-h-screen flex flex-col items-center text-4xl justify-center bg-gray-100">
             <h1 className="text-3xl">dashboard page</h1>
+            <div className="text-base text-lg">
+                <div>شماره تلفن کاربر</div>
+                <div>{session?.user.phone}</div>
+            </div>
         </div>
     );
 };
