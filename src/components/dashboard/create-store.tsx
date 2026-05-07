@@ -4,14 +4,19 @@ import { useState } from "react";
 import { Store } from "@prisma/client";
 import { ApiResponse } from "@/src/types/api";
 import { toast } from "sonner";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
-export default function CreateStore({ onSuccess }: { onSuccess: () => void }) {
+export default function CreateStore() {
     const [name, setName] = useState("");
     const [handle, setHandle] = useState("");
     const [platform, setPlatform] = useState("INSTAGRAM");
 
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+
+    const { update } = useSession();
+    const router = useRouter();
 
     const handleSubmit = async () => {
         try {
@@ -31,8 +36,10 @@ export default function CreateStore({ onSuccess }: { onSuccess: () => void }) {
                     setHandle("");
                 }
                 if (!result.error && result.data) {
-                    toast.success("فروشگاه با موفقیت ساخته شد", { duration: 4000 })
-                    onSuccess();
+                    toast.success("فروشگاه با موفقیت ساخته شد", { duration: 4000 });
+                    await update({ hasStore: true });
+                    router.refresh();
+                    router.replace("/dashboard");
                 }
             }
         } catch (err) {

@@ -46,16 +46,34 @@ export const authOptions: NextAuthOptions = {
                 });
 
                 let user = await prisma.user.findUnique({
-                    where: { phone: credentials.phone }
+                    where: { phone: credentials.phone },
+                    include: {
+                        stores: {
+                            select: { id: true },
+                            take: 1
+                        }
+                    }
                 });
 
                 if (!user) {
                     user = await prisma.user.create({
-                        data: { phone: credentials.phone }
+                        data: { phone: credentials.phone },
+                        include: {
+                            stores: {
+                                select: { id: true },
+                                take: 1
+                            }
+                        }
                     });
                 }
 
-                return { id: user.id, phone: user.phone, name: user.name, email: user.email }
+                return {
+                    id: user.id,
+                    phone: user.phone,
+                    name: user.name,
+                    email: user.email,
+                    hasStore: user.stores.length > 0
+                }
             }
         }),
         CredentialsProvider({
@@ -71,7 +89,13 @@ export const authOptions: NextAuthOptions = {
                 }
 
                 const user = await prisma.user.findUnique({
-                    where: { email: credentials.email }
+                    where: { email: credentials.email },
+                    include: {
+                        stores: {
+                            select: { id: true },
+                            take: 1
+                        }
+                    }
                 });
 
                 if (!user || !user.password) {
@@ -88,17 +112,28 @@ export const authOptions: NextAuthOptions = {
                 if (!isPassWordValid) {
                     throw new Error("رمز عبور یا ایمیل صحیح نیست!")
                 }
-                return { id: user.id, phone: user.phone, name: user.name, email: user.email };
+                return {
+                    id: user.id,
+                    phone: user.phone,
+                    name: user.name,
+                    email: user.email,
+                    hasStore: user.stores.length > 0
+                };
             }
         }),
     ],
 
 
     callbacks: {
-        async jwt({ token, user }) {
+        async jwt({ token, user, session, trigger }) {
             if (user) {
                 token.id = user.id;
                 token.phone = user.phone;
+                token.hasStore = user.hasStore;
+            }
+
+            if (trigger === "update" && session?.hasStore !== undefined) {
+                token.hasStore = session.hasStore;
             }
 
             return token;
@@ -108,6 +143,7 @@ export const authOptions: NextAuthOptions = {
             if (token && session.user) {
                 session.user.id = token.id as string;
                 session.user.phone = token.phone as string;
+                session.user.hasStore = token.hasStore as boolean;
             }
             return session;
         }

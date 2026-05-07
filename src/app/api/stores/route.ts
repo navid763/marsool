@@ -1,3 +1,4 @@
+//src\app\api\stores\route.ts
 import { NextResponse } from "next/server";
 import prisma from "@/src/lib/prisma";
 import { authOptions } from "../auth/[...nextauth]/route";
@@ -54,7 +55,43 @@ export async function POST(req: Request) {
 
     } catch (error) {
         console.error(error);
-        return NextResponse.json<ApiResponse>({ error: true, message: "server error during creating store", code: "SERVER_ERROR_STORE" },
+        return NextResponse.json<ApiResponse>({ error: true, message: "server error during creating store", code: "SERVER_ERROR_CREATING_STORE" },
+            { status: 400 }
+        );
+    }
+}
+
+
+export async function GET() {
+    try {
+        const session = await getServerSession(authOptions);
+        if (!session || !session.user.id) {
+            return NextResponse.json<ApiResponse>({ error: true, message: "احراز هویت ناموفق", code: "NEED_AUTH" }, { status: 400 })
+        }
+
+        const stores = await prisma.store.findMany({
+            where: { userId: session.user.id }
+        });
+
+        // type StoreSummary = {
+        //     name: string;
+        //     handle: string;
+        //     platform: Store['platform'];
+        // };
+        const storeSummary = stores.map(i => {
+            return {
+                name: i.name,
+                handle: i.handle,
+                platform: i.platform
+            }
+        });
+        return NextResponse.json<ApiResponse<typeof storeSummary>>(
+            { error: false, message: "got user's stores successfully", data: storeSummary },
+            { status: 200 });
+
+    } catch (error) {
+        console.error(error);
+        return NextResponse.json<ApiResponse>({ error: true, message: "server error during getting stores", code: "SERVER_ERROR_GETTING_STORE" },
             { status: 400 }
         );
     }

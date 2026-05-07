@@ -12,6 +12,9 @@ export async function middleware(req: NextRequest) {
 
     if (isAuthPage) {
         if (token) {
+            if (token.hasStore === false) { // if user has no stores, they make create a store before heading to the dshboard
+                return NextResponse.redirect(new URL("/onboarding/create-store", req.url));
+            }
             // اگر کاربر لاگین بود، او را به داشبورد ریدایرکت کن
             return NextResponse.redirect(new URL("/dashboard", req.url));
         }
@@ -35,11 +38,40 @@ export async function middleware(req: NextRequest) {
         }
     }
 
+    //protect "/onboarding" path; only users who have no stores can head to onboarding page
+    if (path.startsWith("/onboarding/create-store")) {
+        if (!token) {
+            return NextResponse.redirect(new URL("/login", req.url));
+        }
+        // ✅ اگر قبلاً فروشگاه ساخته، بفرستش داشبورد
+        if (token.hasStore === true) {
+            return NextResponse.redirect(new URL("/dashboard", req.url));
+        }
+        return NextResponse.next();
+    }
+
+
+    if (path.startsWith("/dashboard")) {
+        if (!token) {
+            return NextResponse.redirect(new URL("/login", req.url));
+        }
+        // ✅ اگر فروشگاه نداره، بفرستش onboarding
+        if (token.hasStore === false) {
+            return NextResponse.redirect(new URL("/onboarding/create-store", req.url));
+        }
+    }
+
     // برای بقیه مسیرها (مثل صفحه اصلی یا track) اجازه عبور بده
     return NextResponse.next();
 }
 
 // حتماً مسیرهای login و register را هم به matcher اضافه کنید
 export const config = {
-    matcher: ["/dashboard/:path*", "/admin/:path*", "/login", "/register"],
+    matcher: [
+        "/dashboard/:path*",
+        "/admin/:path*",
+        "/login",
+        "/register",
+        "/onboarding/create-store"
+    ],
 };
