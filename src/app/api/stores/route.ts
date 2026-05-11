@@ -1,4 +1,3 @@
-//src\app\api\stores\route.ts
 import { NextResponse } from "next/server";
 import prisma from "@/src/lib/prisma";
 import { authOptions } from "../auth/[...nextauth]/route";
@@ -11,7 +10,7 @@ export async function POST(req: Request) {
     try {
         const session = await getServerSession(authOptions);
         if (!session || !session.user.id) {
-            return NextResponse.json<ApiResponse>({ error: true, message: "احراز هویت ناموفق", code: "NEED_AUTH" }, { status: 400 })
+            return NextResponse.json<ApiResponse>({ error: true, message: "احراز هویت ناموفق", code: "NEED_AUTH" }, { status: 401 })
         }
 
         const body = await req.json();
@@ -54,9 +53,9 @@ export async function POST(req: Request) {
 
 
     } catch (error) {
-        console.error(error);
+        console.error("Error creating store: ", error);
         return NextResponse.json<ApiResponse>({ error: true, message: "server error during creating store", code: "SERVER_ERROR_CREATING_STORE" },
-            { status: 400 }
+            { status: 500 }
         );
     }
 }
@@ -66,7 +65,7 @@ export async function GET() {
     try {
         const session = await getServerSession(authOptions);
         if (!session || !session.user.id) {
-            return NextResponse.json<ApiResponse>({ error: true, message: "احراز هویت ناموفق", code: "NEED_AUTH" }, { status: 400 })
+            return NextResponse.json<ApiResponse>({ error: true, message: "احراز هویت ناموفق", code: "NEED_AUTH" }, { status: 401 })
         }
 
         const stores = await prisma.store.findMany({
@@ -80,6 +79,7 @@ export async function GET() {
         // };
         const storeSummary = stores.map(i => {
             return {
+                id: i.id,
                 name: i.name,
                 handle: i.handle,
                 platform: i.platform
@@ -90,9 +90,9 @@ export async function GET() {
             { status: 200 });
 
     } catch (error) {
-        console.error(error);
+        console.error("Error getting store: ", error);
         return NextResponse.json<ApiResponse>({ error: true, message: "server error during getting stores", code: "SERVER_ERROR_GETTING_STORE" },
-            { status: 400 }
+            { status: 500 }
         );
     }
 }

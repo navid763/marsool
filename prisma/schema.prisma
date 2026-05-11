@@ -60,22 +60,26 @@ model Store {
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  isDeleted     Boolean  @default(false)
 }
 
 model Order {
   id            String      @id @default(uuid()) // UUID برای لینک امن پیگیری
-  customerName  String
-  customerPhone String?
+  customerName  String?
+  customerPhone String
   description   String?
   totalPrice    Int?        // قیمت کل (به تومان/ریال)
   status        OrderStatus @default(PENDING)
-  postalCode    String?     // کد رهگیری پستی (وقتی ارسال شد پر می‌شود)
+  postalTrackingCode    String?     // کد رهگیری پستی (وقتی ارسال شد پر می‌شود)
   
   storeId       String
   store         Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
   
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+  isDeleted     Boolean  @default(false)
+
+   @@index([storeId])
 }
 
 model Session {
