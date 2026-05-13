@@ -2,8 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/src/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../auth/[...nextauth]/route";
-import { ApiResponse } from "@/src/types/api";
+import { ApiResponse, PaginatedData } from "@/src/types/api";
 import { Order } from "@prisma/client";
+import { CreateOrderSchema } from "@/src/lib/zod/schema";
+import { validateInput } from "@/src/lib/zod/validate";
+
+const DEFAULT_PAGE_SIZE = 10;
+const MAX_PAGE_SIZE = 50;
 
 export async function POST(req: Request) {
     try {
@@ -13,6 +18,9 @@ export async function POST(req: Request) {
         }
 
         const body = await req.json();
+        const validation = validateInput(CreateOrderSchema, body);
+        if (!validation.success) return validation.response;
+
         const {
             customerPhone,
             customerName,
@@ -21,7 +29,7 @@ export async function POST(req: Request) {
             storeId,
             postalTrackingCode,
             totalPrice
-        } = body;
+        } = validation.data;
 
         if (!storeId) {
             return NextResponse.json<ApiResponse>({ error: true, message: "فروشگاه جهت ثبت سفارش نیاز است", code: "STORE_REQUIRED" },
@@ -75,6 +83,16 @@ export async function GET(req: NextRequest) {
         const searchParams = req.nextUrl.searchParams;
         const storeId = searchParams.get("store-id");
 
+        const pageParam = searchParams.get("page");
+        const limitParam = searchParams.get("limit");
+
+        const page = Math.max(1, parseInt(pageParam ?? "1", 10) || 1);
+        const limit = Math.min(
+            MAX_PAGE_SIZE,
+            Math.max(1, parseInt(limitParam ?? String(DEFAULT_PAGE_SIZE), 10) || DEFAULT_PAGE_SIZE)
+        );
+        const skip = (page - 1) * limit;
+
         const session = await getServerSession(authOptions);
 
         if (!session || !session?.user.id) {
@@ -90,6 +108,7 @@ export async function GET(req: NextRequest) {
             where: {
                 id: storeId,
                 userId: session.user.id, //ensure the user who has logged in, owns the store
+                isDeleted: false
             }
         });
 
@@ -98,19 +117,44 @@ export async function GET(req: NextRequest) {
                 { status: 404 });
         }
 
-        const orders = await prisma.order.findMany({
-            where: {
-                storeId: storeId,
-                isDeleted: false
+        const [total, orders] = await prisma.$transaction([
+            prisma.order.count({
+                where: {
+                    storeId: storeId,
+                    isDeleted: false
+                }
+            }),
+
+            prisma.order.findMany({
+                where: {
+                    storeId: storeId,
+                    isDeleted: false
+                },
+                orderBy: { createdAt: "desc" },
+                skip,
+                take: limit
+            })
+        ])
+
+        const totalPages = Math.ceil(total / limit);
+
+
+        return NextResponse.json<ApiResponse<PaginatedData<Order>>>(
+            {
+                error: false,
+                message: "successfully got orders",
+                data: {
+                    items: orders,
+                    pagination: {
+                        page,
+                        limit,
+                        total,
+                        totalPages,
+                        hasNext: page < totalPages,
+                        hasPrev: page > 1
+                    }
+                }
             },
-            orderBy: {
-                createdAt: 'desc'
-            }
-        });
-
-
-
-        return NextResponse.json<ApiResponse<Order[]>>({ error: false, message: "successfully got orders", data: orders },
             { status: 200 });
 
 

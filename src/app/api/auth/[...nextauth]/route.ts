@@ -93,7 +93,8 @@ export const authOptions: NextAuthOptions = {
                     include: {
                         stores: {
                             select: { id: true },
-                            take: 1
+                            take: 1,
+                            where: { isDeleted: false }
                         }
                     }
                 });

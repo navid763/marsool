@@ -4,6 +4,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "../../auth/[...nextauth]/route";
 import { ApiResponse } from "@/src/types/api";
 import { Store, Prisma } from "@prisma/client";
+import { UpdateStoreSchema } from "@/src/lib/zod/schema";
+import { validateInput } from "@/src/lib/zod/validate";
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
 
@@ -55,7 +57,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         }
 
         const body = await req.json();
-        const { name, handle, platform } = body;
+        const validation = validateInput(UpdateStoreSchema, body);
+        if (!validation.success) return validation.response;
+
+        const { name, handle, platform } = validation.data;
 
         const existingStore = await prisma.store.findFirst({
             where: {

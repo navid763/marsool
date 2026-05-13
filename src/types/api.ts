@@ -1,4 +1,4 @@
-export type ApiResponse<T = null> =
+export type ApiResponse<T = null, D = unknown> =
     | {
         error: false;
         message: string;
@@ -8,6 +8,18 @@ export type ApiResponse<T = null> =
         error: true;
         message: string;
         code: string;
-        data?: T
+        data?: T;
+        details?: D;
     };
 
+export type PaginatedData<T> = {
+    items: T[];
+    pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+        hasNext: boolean;
+        hasPrev: boolean;
+    };
+};

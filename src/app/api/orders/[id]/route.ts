@@ -4,6 +4,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "../../auth/[...nextauth]/route";
 import { ApiResponse } from "@/src/types/api";
 import { Order, Prisma } from "@prisma/client";
+import { UpdateOrderSchema } from "@/src/lib/zod/schema";
+import { validateInput } from "@/src/lib/zod/validate";
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
 
@@ -56,6 +58,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         }
 
         const body = await req.json();
+        const validation = validateInput(UpdateOrderSchema, body);
+
+        if (!validation.success) return validation.response;
+
         const {
             customerPhone,
             customerName,
@@ -63,7 +69,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
             status,
             postalTrackingCode,
             totalPrice
-        } = body;
+        } = validation.data;
 
         const existingOrder = await prisma.order.findFirst({
             where: {

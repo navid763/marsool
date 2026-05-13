@@ -4,6 +4,8 @@ import { authOptions } from "../auth/[...nextauth]/route";
 import { getServerSession } from "next-auth";
 import { ApiResponse } from "@/src/types/api";
 import { Store } from "@prisma/client";
+import { CreateStoreSchema } from "@/src/lib/zod/schema";
+import { validateInput } from "@/src/lib/zod/validate";
 
 
 export async function POST(req: Request) {
@@ -14,17 +16,18 @@ export async function POST(req: Request) {
         }
 
         const body = await req.json();
-        const { name, handle, platform } = body;
 
-        if (!name) {
-            return NextResponse.json<ApiResponse>({ error: true, message: "نام فروشگاه الزامیست", code: "STORE_NAME_REQUIRED" },
-                { status: 400 }
-            );
-        }
+        const validation = validateInput(CreateStoreSchema, body);
+
+        if (!validation.success) return validation.response;
+
+        const { name, handle, platform } = validation.data;
+
 
         const storeExists = await prisma.store.findFirst({
             where: {
                 userId: session.user.id,
+                isDeleted: false,
                 OR: [
                     { name: name },
                     ...(handle ? [{ handle: handle }] : [])
@@ -69,14 +72,12 @@ export async function GET() {
         }
 
         const stores = await prisma.store.findMany({
-            where: { userId: session.user.id }
+            where: {
+                userId: session.user.id,
+                isDeleted: false
+            }
         });
 
-        // type StoreSummary = {
-        //     name: string;
-        //     handle: string;
-        //     platform: Store['platform'];
-        // };
         const storeSummary = stores.map(i => {
             return {
                 id: i.id,
