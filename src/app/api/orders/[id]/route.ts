@@ -7,10 +7,10 @@ import { Order, Prisma } from "@prisma/client";
 import { UpdateOrderSchema } from "@/src/lib/zod/schema";
 import { validateInput } from "@/src/lib/zod/validate";
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
 
     try {
-        const orderId = params.id;
+        const { id: orderId } = await params;
 
         const session = await getServerSession(authOptions);
 
@@ -47,9 +47,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
 
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const orderId = params.id;
+        const { id: orderId } = await params;
 
         const session = await getServerSession(authOptions);
         if (!session || !session.user.id) {
@@ -116,9 +116,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const orderId = params.id;
+        const { id: orderId } = await params;
 
         const session = await getServerSession(authOptions);
 
@@ -126,9 +126,10 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
             return NextResponse.json<ApiResponse>({ error: true, message: "احراز هویت ناموفق", code: "NEED_AUTH" }, { status: 401 })
         }
 
-        const order = await prisma.order.findUnique({
+        const order = await prisma.order.findFirst({
             where: {
-                id: orderId
+                id: orderId,
+                isDeleted: false
             },
             include: { store: true }
         });

@@ -1,18 +1,26 @@
 "use client"
 import { useSession } from "next-auth/react";
-
+import CreateOrderForm from "@/src/components/dashboard/create-order-form";
+import OrderList from "@/src/components/dashboard/orders-list";
+import StoreSelector from "@/src/components/dashboard/store-selector";
 
 const DashboardAuth = () => {
     const { data: session } = useSession();
 
     return (
-        <div className="min-h-screen flex flex-col items-center text-4xl justify-center bg-gray-100">
-            <div>سفارشهای من</div>
-            <h1 className="text-3xl">dashboard page</h1>
-            <div className="text-base ">
-                <div>شماره تلفن کاربر</div>
-                <div>{session?.user.phone}</div>
-            </div>
+        <div className="min-h-screen w-full sm:w-[50vw] flex flex-col items-center justify-center bg-neutral-50 rounded shadow-lg">
+            <h1 className="text-3xl p-1">داشبورد</h1>
+            <p>شماره تلفن : {session?.user.phone}</p>
+
+            <StoreSelector />
+
+            <hr />
+
+            <CreateOrderForm />
+
+            <hr />
+
+            <OrderList />
         </div>
     );
 };

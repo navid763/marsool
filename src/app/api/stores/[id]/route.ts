@@ -7,10 +7,10 @@ import { Store, Prisma } from "@prisma/client";
 import { UpdateStoreSchema } from "@/src/lib/zod/schema";
 import { validateInput } from "@/src/lib/zod/validate";
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
 
     try {
-        const storeId = params.id;
+        const { id: storeId } = await params;
 
         const session = await getServerSession(authOptions);
 
@@ -46,9 +46,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 }
 
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const storeId = params.id;
+        const { id: storeId } = await params;
 
         const session = await getServerSession(authOptions);
         if (!session || !session.user.id) {
@@ -99,9 +99,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const storeId = params.id;
+        const { id: storeId } = await params;
 
         const session = await getServerSession(authOptions);
 

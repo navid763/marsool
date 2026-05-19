@@ -6,6 +6,8 @@ import { ApiResponse } from "@/src/types/api";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { useAppDispatch, useAppSelector } from "@/src/redux/store/hooks";
+import { setActiveStore } from "@/src/redux/store/slices/store-slice";
 
 export default function CreateStore() {
     const [name, setName] = useState("");
@@ -15,8 +17,9 @@ export default function CreateStore() {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
 
-    const { update } = useSession();
+    const { update, data: session } = useSession();
     const router = useRouter();
+    const dispatch = useAppDispatch();
 
     const handleSubmit = async () => {
         try {
@@ -37,6 +40,11 @@ export default function CreateStore() {
                 }
                 if (!result.error && result.data) {
                     toast.success("فروشگاه با موفقیت ساخته شد", { duration: 4000 });
+
+                    if (!session?.user.hasStore) {
+                        dispatch(setActiveStore(result.data.id));
+                    }
+
                     await update({ hasStore: true });
                     router.refresh();
                     router.replace("/dashboard");

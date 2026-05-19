@@ -1,3 +1,5 @@
+import type { OrderStatus } from "@prisma/client";
+
 export type ApiResponse<T = null, D = unknown> =
     | {
         error: false;
@@ -23,3 +25,12 @@ export type PaginatedData<T> = {
         hasPrev: boolean;
     };
 };
+
+
+export interface TrackOrderResponse {
+    customerName?: string | null;
+    status: OrderStatus;
+    postalTrackingCode?: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
