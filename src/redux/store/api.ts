@@ -1,8 +1,8 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { ApiResponse, PaginatedData } from "@/src/types/api";
 import { Store, Order } from "@prisma/client";
-import { TrackOrderResponse } from "@/src/types/api";
-import { CreateOrderInput, UpdateOrderInput } from "@/src/lib/zod/schema";
+import { TrackOrderResponse, UserPublicProfile } from "@/src/types/api";
+import { CreateOrderInput, UpdateOrderInput, UpdateUserInput } from "@/src/lib/zod/schema";
 
 export interface GetOrdersParams {
     storeId: string;
@@ -17,7 +17,7 @@ export const marsoolApi = createApi({
 
     baseQuery: fetchBaseQuery({ baseUrl: "/" }),
 
-    tagTypes: ["Orders", "Stores"], //labels we use cache invalidation
+    tagTypes: ["Orders", "Stores", "User"], //labels we use cache invalidation
 
     endpoints: (builder) => ({
 
@@ -30,6 +30,30 @@ export const marsoolApi = createApi({
             },
 
             providesTags: ["Stores"],
+        }),
+
+        updateStore: builder.mutation<Store, { id: string; body: { name?: string; handle?: string; platform?: string } }>({
+            query: ({ id, body }) => ({
+                url: `/api/stores/${id}`,
+                method: "PATCH",
+                body,
+            }),
+
+            transformResponse: (res: ApiResponse<Store>) => {
+                if (res.error) throw new Error(res.message);
+                return res.data!;
+            },
+
+            invalidatesTags: ["Stores"],
+        }),
+
+        deleteStore: builder.mutation<void, { id: string }>({
+            query: ({ id }) => ({
+                url: `/api/stores/${id}`,
+                method: "DELETE",
+            }),
+
+            invalidatesTags: ["Stores", "Orders"],
         }),
 
         getOrders: builder.query<PaginatedData<Order>, GetOrdersParams>({
@@ -116,6 +140,33 @@ export const marsoolApi = createApi({
             },
 
             providesTags: (result, error, id) => [{ type: "Orders", id }],
+        }),
+
+
+        getUser: builder.query<UserPublicProfile, void>({
+            query: () => "/api/user",
+
+            transformResponse: (res: ApiResponse<UserPublicProfile>) => {
+                if (res.error) throw new Error(res.message);
+                return res.data!;
+            },
+
+            providesTags: ["User"]
+        }),
+
+        updateUser: builder.mutation<UserPublicProfile, UpdateUserInput>({
+            query: (body) => ({
+                url: "/api/user",
+                method: "PATCH",
+                body
+            }),
+
+            transformResponse: (res: ApiResponse<UserPublicProfile>) => {
+                if (res.error) throw new Error(res.message);
+                return res.data!;
+            },
+
+            invalidatesTags: ["User"]
         })
     })
 });
@@ -123,9 +174,13 @@ export const marsoolApi = createApi({
 
 export const {
     useGetStoresQuery,
+    useUpdateStoreMutation,
+    useDeleteStoreMutation,
     useGetOrdersQuery,
     useCreateOrderMutation,
     useUpdateOrderMutation,
     useDeleteOrderMutation,
-    useGetTrackOrderQuery
+    useGetTrackOrderQuery,
+    useGetUserQuery,
+    useUpdateUserMutation
 } = marsoolApi;

@@ -10,7 +10,14 @@ export function Providers({ children, session }: { children: React.ReactNode, se
     return (
         <Provider store={store}>
             <SessionProvider session={session}>
-                <Toaster richColors position="top-center" dir="rtl" />
+                <Toaster
+                    expand={true}
+                    visibleToasts={4}
+                    gap={12}
+                    richColors
+                    position="top-center"
+                    dir="rtl"
+                />
                 {children}
             </SessionProvider>
         </Provider>

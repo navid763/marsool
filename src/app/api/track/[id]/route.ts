@@ -4,10 +4,10 @@ import { ApiResponse } from "@/src/types/api";
 
 export async function GET(
     request: Request,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const orderId = params.id;
+        const { id: orderId } = await params;
 
         const orderToShow = await prisma.order.findFirst({
             where: {

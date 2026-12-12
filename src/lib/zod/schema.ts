@@ -90,7 +90,15 @@ export const UpdateOrderSchema = CreateOrderSchema
 // z.infer lets TypeScript derive a type directly from the schema,
 // so you don't need to manually keep a separate interface in sync.
 
+
+export const UpdateUserSchema = z.object({
+    name: z.string()
+        .min(3, "نام باید حداقل 3 کاراکتر باشد")
+        .max(40, "نام نمی‌تواند بیشتر از 40 کاراکتر باشد"),
+});
+
 export type CreateStoreInput = z.infer<typeof CreateStoreSchema>;
 export type UpdateStoreInput = z.infer<typeof UpdateStoreSchema>;
 export type CreateOrderInput = z.infer<typeof CreateOrderSchema>;
 export type UpdateOrderInput = z.infer<typeof UpdateOrderSchema>;
+export type UpdateUserInput = z.infer<typeof UpdateUserSchema>;

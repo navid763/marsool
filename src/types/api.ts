@@ -34,3 +34,11 @@ export interface TrackOrderResponse {
     createdAt: string;
     updatedAt: string;
 }
+
+
+export type UserPublicProfile = {
+    id: string;
+    name: string | null;
+    phone: string | null;
+    email: string | null;
+};

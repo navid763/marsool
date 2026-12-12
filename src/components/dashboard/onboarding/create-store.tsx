@@ -6,7 +6,7 @@ import { ApiResponse } from "@/src/types/api";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useAppDispatch, useAppSelector } from "@/src/redux/store/hooks";
+import { useAppDispatch } from "@/src/redux/store/hooks";
 import { setActiveStore } from "@/src/redux/store/slices/store-slice";
 
 export default function CreateStore() {
